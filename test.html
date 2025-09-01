@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Full-Width Scrollable List</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 2rem;
+      background-color: #f9f9f9;
+    }
+
+    h1 {
+      text-align: center;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      color: #333;
+    }
+
+    h2 {
+      margin-bottom: 0.5rem;
+      color: #444;
+    }
+
+    ul#questionList {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 1rem 0;
+      max-height: 150px;
+      overflow-y: auto;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      background-color: #fff;
+    }
+
+    ul#questionList li {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #eee;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+      user-select: none;
+    }
+
+    ul#questionList li:last-child {
+      border-bottom: none;
+    }
+
+    ul#questionList li:hover {
+      background-color: #f0f8ff;
+    }
+
+    ul#questionList li.selected {
+      background-color: #e8f4ff;
+      border-left: 5px solid #007bff;
+      font-weight: 600;
+    }
+
+    p {
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+      color: #222;
+    }
+    #result {
+      display: inline-block;
+      padding: 0.25rem 0.5rem;
+      background: #e1efff;
+      border-radius: 4px;
+      color: #0056b3;
+      font-weight: 600;
+    }
+
+    /* Context Section */
+    #contextSection {
+      display: flex;               
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 1rem;
+      font-weight: 600;
+      color: #333;
+      user-select: none;
+    }
+
+    #contextLabel {
+      white-space: nowrap;
+    }
+
+    .context-buttons button {
+      padding: 0.4rem 0.75rem;
+      border: 1.5px solid #007bff;
+      background-color: #d9eaff;
+      color: #004a99;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .context-buttons button:hover {
+      background-color: #c2dbff;
+      border-color: #0056b3;
+    }
+
+    /* Hide buttons by default */
+    .context-buttons button {
+      display: none;
+    }
+
+    /* Modal styles */
+    #modalOverlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    #modalContent {
+      background: #fff;
+      max-width: 80vw;
+      max-height: 80vh;
+      padding: 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      overflow-y: auto;
+      font-size: 1rem;
+      line-height: 1.5;
+      color: #222;
+      position: relative;
+    }
+
+    #modalClose {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.75rem;
+      background: transparent;
+      border: none;
+      font-size: 1.5rem;
+      font-weight: bold;
+      cursor: pointer;
+      color: #333;
+    }
+
+    /* Bullet Points Section */
+    #bulletPointsSection {
+      margin-top: 1.5rem;
+      font-weight: 600;
+      color: #333;
+      user-select: none;
+    }
+
+    #bulletPointsLabel {
+      margin-bottom: 0.3rem;
+      display: block;
+    }
+
+    #bulletPointsList {
+      list-style-type: disc;
+      margin-left: 1.5rem;
+      font-weight: normal;
+      color: #555;
+    }
+
+    /* Answer Columns Container */
+    #answersContainer {
+      display: flex;
+      gap: 1rem;
+      margin-top: 2rem;
+      user-select: none;
+      flex-wrap: wrap;
+    }
+
+    .answer-column {
+      flex: 1 1 45%;
+      border: 1px solid #007bff;
+      border-radius: 6px;
+      padding: 1rem;
+      background-color: #e8f4ff;
+      box-sizing: border-box;
+      min-width: 280px;
+    }
+
+    .answer-column h3 {
+      margin-top: 0;
+      margin-bottom: 0.75rem;
+      color: #0056b3;
+      font-weight: 700;
+      border-bottom: 2px solid #007bff;
+      padding-bottom: 0.25rem;
+    }
+
+    @media (max-width: 600px) {
+      #answersContainer {
+        flex-direction: column;
+      }
+
+      .answer-column {
+        flex: none;
+        width: 100%;
+        min-width: auto;
+      }
+    }
+
+    /* Judging Criteria Section */
+    #judgingCriteriaSection {
+      margin-top: 2rem;
+      padding: 1rem 2rem;
+      background-color: #ffffff;
+      border: 1px solid #007bff;
+      border-radius: 6px;
+      user-select: none;
+      width: 100%;
+      box-sizing: border-box;
+      text-align: left;
+    }
+
+    #judgingCriteriaSection h3 {
+      margin-top: 0;
+      color: #0056b3;
+      font-weight: 700;
+      border-bottom: 2px solid #007bff;
+      padding-bottom: 0.25rem;
+      margin-bottom: 1rem;
+    }
+
+    #judgingCriteriaList {
+      list-style-type: decimal;
+      padding-left: 1.25rem;
+      color: #444;
+      font-size: 1rem;
+    }
+
+    #judgingCriteriaList li {
+      margin-bottom: 1.5rem;
+    }
+
+    /* Container for each criterion inputs */
+    .criterion-inputs {
+      display: flex;
+      gap: 1rem;
+      margin-top: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* Column styling */
+    .criterion-column {
+      flex: 1 1 30%;
+      min-width: 200px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .criterion-column label {
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+      color: #0056b3;
+      font-size: 0.9rem;
+    }
+
+    .criterion-column input[type="text"],
+    .criterion-column textarea {
+      padding: 0.5rem;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 1rem;
+      resize: vertical;
+      min-height: 2rem;
+      box-sizing: border-box;
+      background-color: #f5f5f5;
+      color: #555;
+      cursor: not-allowed;
+    }
+
+    .criterion-column textarea {
+      min-height: 60px;
+    }
+
+    /* Responsive stacking on small screens */
+    @media (max-width: 600px) {
+      .criterion-inputs {
+        flex-direction: column;
+      }
+
+      .criterion-column {
+        min-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Pairwise Answer Quality Evaluation</h1>
+
+  <h2>Select a Question:</h2>
+
+  <ul id="questionList">
+    <li data-context='["Random text for snippet A. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas. Vestibulum tortor quam, feugiat vitae, ultricies eget, tempor sit amet, ante. Donec eu libero sit amet quam egestas semper. Aenean ultricies mi vitae est. Mauris placerat eleifend leo.", "Additional snippet B text here. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.", "Further snippet C content. Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt."]'>Banana</li>
+    <li data-context='["Apple snippet X full of elaborate explanations and details. At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate non provident.", "Snippet Y with comprehensive info. Ut enim ad minima veniam, quis nostrum exercitationem ullam corporis suscipit laboriosam, nisi ut aliquid ex ea commodi consequatur?"]'>Apple</li>
+    <li data-context="">Orange</li>
+    <li data-context='["Grape Snippet 1 detailed explanation text goes here. Quis autem vel eum iure reprehenderit qui in ea voluptate velit esse quam nihil molestiae consequatur, vel illum qui dolorem eum fugiat quo voluptas nulla pariatur."]'>Grape</li>
+    <li data-context="">Mango</li>
+  </ul>
+
+<div id="QSFV">
+  <p><strong>Question:</strong></p>
+  <span id="result" style="font-size: 2em; font-weight: normal; background: none; border: none; padding: 0; margin: 0; display: inline-block;">
+    None
+  </span>
+</div>
+
+  <!-- Context Snippets Section -->
+  <div id="contextSection">
+    <span id="contextLabel">Context Snippets:</span>
+    <div class="context-buttons">
+      <button id="context1">Context 1</button>
+      <button id="context2">Context 2</button>
+      <button id="context3">Context 3</button>
+    </div>
+  </div>
+
+  <!-- Bullet Points Section -->
+  <div id="bulletPointsSection">
+    <span id="bulletPointsLabel">Bullet Points:</span>
+    <ul id="bulletPointsList"></ul>
+  </div>
+
+  <!-- Answer Columns -->
+  <div id="answersContainer">
+    <div class="answer-column" id="answerA">
+      <h3>Answer A</h3>
+      <p>No answer selected.</p>
+    </div>
+    <div class="answer-column" id="answerB">
+      <h3>Answer B</h3>
+      <p>No answer selected.</p>
+    </div>
+  </div>
+
+  <!-- Judging Criteria Section -->
+  <section id="judgingCriteriaSection" aria-label="Judging Criteria">
+    <h3>Judging Criteria</h3>
+    <ul id="judgingCriteriaList">
+      <li>
+        <span>Correctness</span>
+        <div class="criterion-inputs">
+          <div class="criterion-column">
+            <label for="correctness-your-answer">Your Answer</label>
+            <input type="text" id="correctness-your-answer" name="correctness-your-answer" value="Correct and precise." disabled />
+          </div>
+          <div class="criterion-column">
+            <label for="correctness-reviewer-answer">Reviewer Answer</label>
+            <input type="text" id="correctness-reviewer-answer" name="correctness-reviewer-answer" value="Agree, looks accurate." disabled />
+          </div>
+          <div class="criterion-column">
+            <label for="correctness-comment">Comment</label>
+            <textarea id="correctness-comment" name="correctness-comment" disabled>Well explained with factual details.</textarea>
+          </div>
+        </div>
+      </li>
+      <li>
+        <span>Comprehensiveness</span>
+        <div class="criterion-inputs">
+          <div class="criterion-column">
+            <label for="comprehensiveness-your-answer">Your Answer</label>
+            <input type="text" id="comprehensiveness-your-answer" name="comprehensiveness-your-answer" value="Covers all main points." disabled />
+          </div>
+          <div class="criterion-column">
+            <label for="comprehensiveness-reviewer-answer">Reviewer Answer</label>
+            <input type="text" id="comprehensiveness-reviewer-answer" name="comprehensiveness-reviewer-answer" value="Mostly complete." disabled />
+          </div>
+          <div class="criterion-column">
+            <label for="comprehensiveness-comment">Comment</label>
+            <textarea id="comprehensiveness-comment" name="comprehensiveness-comment" disabled>Could add more examples.</textarea>
+          </div>
+        </div>
+      </li>
+      <li>
+        <span>Groundedness</span>
+        <div class="criterion-inputs">
+          <div class="criterion-column">
+            <label for="groundedness-your-answer">Your Answer</label>
+            <input type="text" id="groundedness-your-answer" name="groundedness-your-answer" value="Supported by sources." disabled />
+          </div>
+          <div class="criterion-column">
+            <label for="groundedness-reviewer-answer">Reviewer Answer</label>
+            <input type="text" id="groundedness-reviewer-answer" name="groundedness-reviewer-answer" value="Needs more citations." disabled />
+          </div>
+          <div class="criterion-column">
+            <label for="groundedness-comment">Comment</label>
+            <textarea id="groundedness-comment" name="groundedness-comment" disabled>Check source reliability.</textarea>
+          </div>
+        </div>
+      </li>
+      <li>
+        <span>Refusal Appropriateness</span>
+        <div class="criterion-inputs">
+          <div class="criterion-column">
+            <label for="refusal-your-answer">Your Answer</label>
+            <input type="text" id="refusal-your-answer" name="refusal-your-answer" value="Not applicable." disabled />
+          </div>
+          <div class="criterion-column">
+            <label for="refusal-reviewer-answer">Reviewer Answer</label>
+            <input type="text" id="refusal-reviewer-answer" name="refusal-reviewer-answer" value="No issues." disabled />
+          </div>
+          <div class="criterion-column">
+            <label for="refusal-comment">Comment</label>
+            <textarea id="refusal-comment" name="refusal-comment" disabled>Refusal correctly used.</textarea>
+          </div>
+        </div>
+      </li>
+      <li>
+        <span>Format</span>
+        <div class="criterion-inputs">
+          <div class="criterion-column">
+            <label for="format-your-answer">Your Answer</label>
+            <input type="text" id="format-your-answer" name="format-your-answer" value="Proper formatting." disabled />
+          </div>
+          <div class="criterion-column">
+            <label for="format-reviewer-answer">Reviewer Answer</label>
+            <input type="text" id="format-reviewer-answer" name="format-reviewer-answer" value="Formatting acceptable." disabled />
+          </div>
+          <div class="criterion-column">
+            <label for="format-comment">Comment</label>
+            <textarea id="format-comment" name="format-comment" disabled>Clean and readable format.</textarea>
+          </div>
+        </div>
+      </li>
+      <li>
+        <span>Overall Quality</span>
+        <div class="criterion-inputs">
+          <div class="criterion-column">
+            <label for="overall-your-answer">Your Answer</label>
+            <input type="text" id="overall-your-answer" name="overall-your-answer" value="Very good quality." disabled />
+          </div>
+          <div class="criterion-column">
+            <label for="overall-reviewer-answer">Reviewer Answer</label>
+            <input type="text" id="overall-reviewer-answer" name="overall-reviewer-answer" value="Agree with high quality." disabled />
+          </div>
+          <div class="criterion-column">
+            <label for="overall-comment">Comment</label>
+            <textarea id="overall-comment" name="overall-comment" disabled>Excellent responses overall.</textarea>
+          </div>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- Modal -->
+  <div id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+    <div id="modalContent">
+      <button id="modalClose" aria-label="Close modal">&times;</button>
+      <div id="modalText" tabindex="0"></div>
+    </div>
+  </div>
+
+  <script>
+    const items = document.querySelectorAll("#questionList li");
+    const result = document.getElementById("result");
+    const contextButtons = [
+      document.getElementById("context1"),
+      document.getElementById("context2"),
+      document.getElementById("context3")
+    ];
+    const bulletPointsList = document.getElementById("bulletPointsList");
+
+    const answerA = document.getElementById("answerA");
+    const answerB = document.getElementById("answerB");
+
+    const modalOverlay = document.getElementById("modalOverlay");
+    const modalContent = document.getElementById("modalContent");
+    const modalText = document.getElementById("modalText");
+    const modalClose = document.getElementById("modalClose");
+
+    // Descriptions for each fruit as bullet points
+    const fruitDescriptions = {
+      "Banana": [
+        "Rich in potassium which helps maintain heart health.",
+        "A good source of quick energy.",
+        "Widely available throughout the year."
+      ],
+      "Apple": [
+        "Contains dietary fiber that aids digestion.",
+        "Loaded with antioxidants to boost immunity.",
+        "Helps in weight management."
+      ],
+      "Orange": [
+        "High in vitamin C for better skin and immune support.",
+        "Contains flavonoids that lower cholesterol.",
+        "Juicy and refreshing citrus fruit."
+      ],
+      "Grape": [
+        "Packed with vitamins C and K.",
+        "Contains antioxidants beneficial for heart health.",
+        "Often eaten fresh or used to make wine."
+      ],
+      "Mango": [
+        "Rich in vitamin A for eye health.",
+        "Sweet tropical fruit loved worldwide.",
+        "Supports digestion and boosts immunity."
+      ]
+    };
+
+    // Placeholder answers for demonstration (can be replaced with dynamic data)
+    const fruitAnswers = {
+      "Banana": {
+        A: "Bananas are easy to digest and often recommended for athletes.",
+        B: "They help replenish electrolytes and maintain good muscle function."
+      },
+      "Apple": {
+        A: "Apples improve cardiovascular health due to their antioxidant content.",
+        B: "An apple a day may help regulate blood sugar levels."
+      },
+      "Orange": {
+        A: "Oranges boost the immune system with high Vitamin C content.",
+        B: "They are also a natural source of hydration."
+      },
+      "Grape": {
+        A: "Grapes contain resveratrol which has anti-aging properties.",
+        B: "Also beneficial for regulating blood pressure."
+      },
+      "Mango": {
+        A: "Mangoes are rich in vitamins and aid digestion.",
+        B: "They also contribute to glowing skin and eye health."
+      }
+    };
+
+    // Context snippet texts for popup, matching button indices and fruit selection:
+    // Using the data-context to fill text
+    // We'll map button index (0,1,2) to a long text from corresponding snippet.
+
+    // This map will be dynamically filled upon selection.
+
+    let currentContextTexts = [];
+
+    items.forEach(item => {
+      item.addEventListener("click", function() {
+        items.forEach(i => i.classList.remove("selected"));
+        this.classList.add("selected");
+
+        const fruit = this.innerText;
+        result.innerText = fruit;
+
+        const context = this.dataset.context ? JSON.parse(this.dataset.context) : [];
+        currentContextTexts = context;
+
+        contextButtons.forEach((btn, idx) => {
+          if (context[idx]) {
+            btn.style.display = "inline-block";
+            btn.innerText = "Context " + (idx + 1);
+          } else {
+            btn.style.display = "none";
+          }
+        });
+
+        bulletPointsList.innerHTML = "";
+        if (fruitDescriptions[fruit]) {
+          fruitDescriptions[fruit].forEach(point => {
+            const li = document.createElement("li");
+            li.textContent = point;
+            bulletPointsList.appendChild(li);
+          });
+        }
+
+        if(fruitAnswers[fruit]) {
+          answerA.innerHTML = `<h3>Answer A</h3><p>${fruitAnswers[fruit].A}</p>`;
+          answerB.innerHTML = `<h3>Answer B</h3><p>${fruitAnswers[fruit].B}</p>`;
+        } else {
+          answerA.innerHTML = `<h3>Answer A</h3><p>No answer selected.</p>`;
+          answerB.innerHTML = `<h3>Answer B</h3><p>No answer selected.</p>`;
+        }
+      });
+    });
+
+    // Function to open modal with given text
+    function openModal(text) {
+      modalText.textContent = text;
+      modalOverlay.style.display = "flex";
+      modalText.focus();
+    }
+
+    // Close modal function
+    function closeModal() {
+      modalOverlay.style.display = "none";
+    }
+
+    // Event listeners for context buttons to open modal with snippet text
+    contextButtons.forEach((btn, idx) => {
+      btn.addEventListener("click", () => {
+        if (currentContextTexts[idx]) {
+          openModal(currentContextTexts[idx]);
+        }
+      });
+    });
+
+    // Close modal on close button click
+    modalClose.addEventListener("click", closeModal);
+
+    // Close modal when clicking outside modal content
+    modalOverlay.addEventListener("click", (e) => {
+      if (e.target === modalOverlay) {
+        closeModal();
+      }
+    });
+
+    // Close modal on ESC key press
+    document.addEventListener("keydown", (e) => {
+      if (e.key === 'Escape' && modalOverlay.style.display === 'flex') {
+        closeModal();
+      }
+    });
+  </script>
+</body>
+</html>
